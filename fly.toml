@@ -1,0 +1,52 @@
+# fly.toml — RockyCoach (Telegram bot, long polling, free tier)
+#
+# Antes de "fly deploy" recuerda:
+#   fly launch --no-deploy --copy-config --name rockycoach-tu-sufijo
+#   fly volumes create rockycoach_data --region mad --size 1
+#   fly secrets set TELEGRAM_TOKEN=xxx GROQ_API_KEY=yyy
+#   fly deploy
+
+app = "rockycoach"
+primary_region = "mad"   # Madrid; cámbialo si tienes preferencia (cdg, fra, etc.)
+kill_signal = "SIGINT"
+kill_timeout = 30
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  LOG_LEVEL = "INFO"
+  DB_PATH = "/data/rockycoach.db"
+  DAILY_SUMMARY_TIMEZONE = "Europe/Madrid"
+
+# Volumen persistente para SQLite
+[mounts]
+  source = "rockycoach_data"
+  destination = "/data"
+
+# Bot por long polling: NO necesita servicio HTTP público.
+# Si quieres Google Fit OAuth, descomenta el bloque [http_service] de abajo.
+# [http_service]
+#   internal_port = 8080
+#   force_https = true
+#   auto_stop_machines = false
+#   auto_start_machines = true
+#   min_machines_running = 1
+#   processes = ["app"]
+#
+#   [[http_service.checks]]
+#     grace_period = "10s"
+#     interval = "30s"
+#     method = "GET"
+#     path = "/health"
+#     timeout = "5s"
+
+# 256 MB es suficiente para edge-tts + groq + sqlite
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 256
+
+[deploy]
+  strategy = "immediate"
